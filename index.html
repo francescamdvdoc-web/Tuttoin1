@@ -1,0 +1,2574 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TuttoInUno" />
+  <meta name="theme-color" content="#f5f6f0" id="themeColorMeta" />
+  <title>TuttoInUno - Spesa, Note, Valigia e Regali</title>
+  <link rel="icon" type="image/jpeg" href="icona.jpg" />
+  <link rel="apple-touch-icon" href="icona.jpg" />
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <style>
+    :root {
+      --bg: #f5f6f0;
+      --surface: #ffffff;
+      --surface-soft: #edf0e6;
+      --surface-elevated: #ffffff;
+      --border: #e1e5d8;
+      --text: #222b24;
+      --text-muted: #6c776d;
+      --accent: #4a6b54;
+      --accent-soft: #e2ebe4;
+      --accent-text: #ffffff;
+      --danger: #c85a5a;
+      --danger-soft: #fbeaea;
+      --ok: #3c8c57;
+      --warn: #c78a2d;
+      --shadow: 0 4px 16px rgba(34, 43, 36, 0.06);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --note-sage: #e6efe8;
+      --note-peach: #f9ebe2;
+      --note-lavender: #ece8f5;
+      --note-cream: #f8f3de;
+      --note-sky: #e4eff5;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    body.dark {
+      --bg: #151a17;
+      --surface: #1e2521;
+      --surface-soft: #27302a;
+      --surface-elevated: #232b26;
+      --border: #313d35;
+      --text: #edf2ee;
+      --text-muted: #98a69b;
+      --accent: #6e997a;
+      --accent-soft: #26362b;
+      --accent-text: #101712;
+      --danger: #e07a7a;
+      --danger-soft: #3a2323;
+      --ok: #5ec27e;
+      --warn: #e2ab55;
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      --note-sage: #223327;
+      --note-peach: #382a23;
+      --note-lavender: #2b2738;
+      --note-cream: #343020;
+      --note-sky: #213038;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overscroll-behavior-y: none;
+    }
+
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+
+    .app-shell {
+      max-width: 720px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding:
+        calc(14px + var(--safe-top))
+        calc(18px + var(--safe-right))
+        calc(96px + var(--safe-bottom))
+        calc(18px + var(--safe-left));
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+
+    .title-group { min-width: 0; }
+    .title-group h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 190px;
+    }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; }
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+
+    .pill-btn {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+
+    .pill-btn.icon-only { width: 38px; padding: 0; justify-content: center; font-size: 17px; }
+    .pill-btn:active { transform: scale(0.95); }
+
+    /* Drawer Menu */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 20, 17, 0.45);
+      backdrop-filter: blur(3px);
+      display: none;
+      z-index: 120;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    .drawer-panel {
+      width: min(82vw, 300px);
+      height: 100%;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: calc(18px + var(--safe-top)) 16px calc(18px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 12px 0 40px rgba(0,0,0,0.18);
+    }
+
+    .drawer-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 6px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+
+    .drawer-brand img {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    .drawer-item {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .drawer-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .drawer-sep { height: 1px; background: var(--border); margin: 6px 0; }
+
+    /* Home Cards */
+    .home-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .home-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 18px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .home-card:active { transform: scale(0.985); }
+    .home-card .hc-emoji { font-size: 28px; flex-shrink: 0; }
+    .home-card .hc-info { flex: 1; min-width: 0; }
+    .home-card .hc-title { font-size: 16px; font-weight: 800; line-height: 1.2; }
+    .home-card .hc-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+    .home-card .hc-arrow { font-size: 20px; color: var(--text-muted); font-weight: 700; flex-shrink: 0; }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin: 14px 2px 8px;
+    }
+
+    /* Chips */
+    .chips-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 0 10px;
+      scrollbar-width: none;
+    }
+    .chips-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .chip.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .chip .badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+    }
+    .chip.active .badge { background: rgba(255,255,255,0.24); color: var(--accent-text); }
+    .chip.ghost { border-style: dashed; color: var(--text-muted); background: transparent; }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 4px 0 12px;
+    }
+
+    .toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch {
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--border);
+      position: relative;
+      transition: background 0.2s ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .switch.on { background: var(--accent); }
+    .switch.on::after { transform: translateX(16px); }
+
+    .count-label { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+
+    /* Category Card & Rows */
+    .cat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .cat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      background: var(--surface-soft);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .cat-header-left, .cat-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 16px;
+      border-top: 1px solid var(--border);
+    }
+    .item-row:first-of-type { border-top: none; }
+
+    .check-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 13px;
+      color: transparent;
+    }
+    .check-circle.checked { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
+    .item-main {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .item-name {
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-row.done .item-name, .tile-card.done .tile-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .item-meta {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      padding: 2px 4px;
+      flex-shrink: 0;
+    }
+    .qty-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qty-val { font-size: 11.5px; font-weight: 700; min-width: 18px; text-align: center; padding: 0 2px; }
+
+    .icon-action {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Keep-style Grid Tiles */
+    .keep-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 560px) {
+      .keep-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    .tile-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+    .tile-cat { font-size: 11px; color: var(--text-muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tile-name { font-size: 14.5px; font-weight: 700; line-height: 1.25; word-break: break-word; }
+    .tile-bottom { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: auto; }
+
+    /* Completed section */
+    .completed-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 2px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .text-link {
+      border: none;
+      background: none;
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    /* Notes */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (min-width: 560px) {
+      .notes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    .note-card {
+      border-radius: var(--radius);
+      padding: 14px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 110px;
+      position: relative;
+    }
+    .note-card h3 { margin: 0; font-size: 15px; font-weight: 700; padding-right: 18px; }
+    .note-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      white-space: pre-wrap;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 5;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .note-pin { position: absolute; top: 10px; right: 10px; font-size: 13px; }
+    .note-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; padding-top: 4px; }
+    .link-pill {
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.55);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      cursor: pointer;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .progress-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .progress-track { height: 8px; border-radius: 999px; background: var(--surface-soft); overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s ease; }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* Floating Center + Button */
+    .fab-center {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(18px + var(--safe-bottom));
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 30px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.22);
+      z-index: 60;
+    }
+    .fab-center:active { transform: translateX(-50%) scale(0.93); }
+
+    /* Buttons */
+    .btn-primary {
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      border-radius: var(--radius-sm);
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger {
+      border: none;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 20, 17, 0.5);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      z-index: 150;
+      padding: calc(16px + var(--safe-top)) 12px 12px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 18px 18px calc(18px + var(--safe-bottom));
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+      max-height: calc(100dvh - 36px - var(--safe-top));
+      overflow-y: auto;
+      margin-bottom: 16px;
+    }
+
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-header h2 { margin: 0; font-size: 18px; font-weight: 700; }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      font-size: 15px;
+      outline: none;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
+
+    .color-dots { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+    .color-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; }
+    .color-dot.selected { border-color: var(--accent); transform: scale(1.12); }
+
+    .room-box {
+      background: var(--accent-soft);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .barcode-box {
+      position: relative;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 10px;
+      aspect-ratio: 16 / 10;
+    }
+    .barcode-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .barcode-guide {
+      position: absolute;
+      left: 14%;
+      right: 14%;
+      top: 30%;
+      bottom: 30%;
+      border: 2px solid rgba(255,255,255,0.85);
+      border-radius: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(16px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 250;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .price-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--accent-soft);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .check-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="pill-btn icon-only" id="menuBtn" title="Menu">☰</button>
+        <div class="title-group">
+          <h1 id="pageTitle">Home</h1>
+          <div class="sync-status" id="syncStatus">
+            <span class="dot warn" id="syncDot"></span>
+            <span id="syncText">Avvio...</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="pill-btn icon-only" id="paletteBtn" title="Personalizza colori e vista">🎨</button>
+        <button class="pill-btn icon-only" id="themeToggleBtn" title="Cambia tema">🌙</button>
+        <button class="pill-btn" id="cloudBtn" title="Cloud e Backup">☁️ Cloud</button>
+      </div>
+    </header>
+
+    <main id="mainContent"></main>
+  </div>
+
+  <!-- Central Floating + Button -->
+  <button class="fab-center" id="mainAddBtn" title="Aggiungi">+</button>
+
+  <!-- Side Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop">
+    <aside class="drawer-panel">
+      <div class="drawer-brand">
+        <img src="icona.jpg" alt="Logo" onerror="this.style.display='none'" />
+        <div>
+          <div style="font-size:17px;font-weight:800">TuttoInUno</div>
+          <div style="font-size:12px;color:var(--text-muted)">Casa, viaggi e regali</div>
+        </div>
+      </div>
+      <button class="drawer-item" data-nav="home">🏠 Home</button>
+      <button class="drawer-item" data-nav="spesa">🛒 Spesa</button>
+      <button class="drawer-item" data-nav="note">📝 Note</button>
+      <button class="drawer-item" data-nav="valigia">🧳 Valigia</button>
+      <button class="drawer-item" data-nav="regali">🎁 Regali</button>
+      <div class="drawer-sep"></div>
+      <button class="drawer-item" id="drawerPaletteBtn">🎨 Personalizza</button>
+      <button class="drawer-item" id="drawerCloudBtn">☁️ Cloud & Backup</button>
+    </aside>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-sheet" id="modalSheet"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, doc, onSnapshot, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyASalvDbN0Fett8jXUn7_ugTI40_QhhD8Q",
+      authDomain: "tutto-in-1.firebaseapp.com",
+      projectId: "tutto-in-1",
+      storageBucket: "tutto-in-1.firebasestorage.app",
+      messagingSenderId: "284430858789",
+      appId: "1:284430858789:web:2f756ca4c8993fc26c5dcc",
+      measurementId: "G-WC7C9N2BJ6"
+    };
+
+    const STORAGE_KEY = "tuttoinuno_data_v3";
+    const ROOM_KEY = "tuttoinuno_room_v2";
+    const THEME_KEY = "tuttoinuno_theme_v2";
+    const VIEW_KEY = "tuttoinuno_view_v1";
+    const SECTION_COLORS_KEY = "tuttoinuno_sec_colors_v1";
+
+    const BASE_SHOP_CATEGORIES = [
+      { id: "ortofrutta", label: "Frutta e Verdura", emoji: "🥦" },
+      { id: "panetteria", label: "Pane e Pasticceria", emoji: "🥖" },
+      { id: "frigo", label: "Latticini e Uova", emoji: "🥛" },
+      { id: "carne", label: "Carne e Pesce", emoji: "🥩" },
+      { id: "salumi", label: "Salumi e Formaggi", emoji: "🧀" },
+      { id: "surgelati", label: "Surgelati", emoji: "🧊" },
+      { id: "dispensa", label: "Pasta, Riso e Dispensa", emoji: "🍝" },
+      { id: "conserve", label: "Scatolame e Conserve", emoji: "🥫" },
+      { id: "colazione", label: "Colazione e Snack", emoji: "🍪" },
+      { id: "bevande", label: "Acqua e Bevande", emoji: "🥤" },
+      { id: "alcolici", label: "Vino e Birra", emoji: "🍷" },
+      { id: "igiene", label: "Igiene persona", emoji: "🧴" },
+      { id: "casa", label: "Pulizia casa", emoji: "🧹" },
+      { id: "farmacia", label: "Salute e Farmacia", emoji: "💊" },
+      { id: "animali", label: "Animali", emoji: "🐾" },
+      { id: "bambini", label: "Bambini", emoji: "🍼" },
+      { id: "altro", label: "Altro", emoji: "🧺" }
+    ];
+
+    const BASE_PACK_CATEGORIES = [
+      { id: "abbigliamento", label: "Abbigliamento", emoji: "👕" },
+      { id: "beauty", label: "Beauty & Farmacia", emoji: "🧴" },
+      { id: "tech", label: "Tech & Documenti", emoji: "🔌" },
+      { id: "altro", label: "Altro", emoji: "🎒" }
+    ];
+
+    const NOTE_COLORS = [
+      { id: "sage", css: "var(--note-sage)" },
+      { id: "peach", css: "var(--note-peach)" },
+      { id: "lavender", css: "var(--note-lavender)" },
+      { id: "cream", css: "var(--note-cream)" },
+      { id: "sky", css: "var(--note-sky)" }
+    ];
+
+    const SECTION_PALETTE = [
+      { id: "sage", bg: "#f5f6f0", darkBg: "#151a17", label: "Salvia" },
+      { id: "peach", bg: "#fcf3ec", darkBg: "#211915", label: "Pesca" },
+      { id: "lavender", bg: "#f4f1fa", darkBg: "#1a1724", label: "Lavanda" },
+      { id: "sky", bg: "#eff6fa", darkBg: "#141d22", label: "Cielo" },
+      { id: "cream", bg: "#faf6e8", darkBg: "#1f1d14", label: "Crema" }
+    ];
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function sanitizeRoom(code) {
+      return (code || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 24);
+    }
+
+    function defaultData() {
+      return {
+        updatedAt: Date.now(),
+        stores: [
+          { id: "conad", name: "Conad", emoji: "🛒" },
+          { id: "orizzonte", name: "Orizzonte", emoji: "🏠" },
+          { id: "farmacia", name: "Farmacia", emoji: "💊" }
+        ],
+        shopCategories: [],
+        packCategories: [],
+        shopItems: [
+          { id: uid(), storeId: "conad", name: "Zucchine", qty: "500g", price: "", cat: "ortofrutta", done: false, noteIds: [] }
+        ],
+        notes: [
+          { id: uid(), title: "Benvenuti in TuttoInUno", body: "Salva liste, idee, libri da leggere e collegali a Spesa o Valigia.", color: "sage", pinned: true, linkedStores: [], linkedTrips: [] }
+        ],
+        trips: [
+          { id: "weekend", name: "Weekend", emoji: "🧳" },
+          { id: "mare", name: "Mare", emoji: "🏖️" }
+        ],
+        packItems: [
+          { id: uid(), tripId: "weekend", name: "Caricabatterie", qty: "1", cat: "tech", done: false }
+        ],
+        giftPeople: [],
+        giftItems: []
+      };
+    }
+
+    // URL params for shared Gift-Only mode (?room=XXX&gift=PERSON_ID)
+    const urlParams = new URLSearchParams(window.location.search);
+    const sharedGiftPersonId = urlParams.get("gift") || "";
+    const sharedRoomParam = sanitizeRoom(urlParams.get("room") || "");
+    const isGiftOnlyMode = Boolean(sharedGiftPersonId);
+
+    // State
+    let state = loadLocal();
+    let activeTab = isGiftOnlyMode ? "regali" : "home";
+    let activeStoreId = state.stores[0]?.id || "conad";
+    let activeTripId = state.trips[0]?.id || "weekend";
+    let showPrices = false;
+    let listViewMode = localStorage.getItem(VIEW_KEY) || "rows"; // rows | grid
+    let sectionColors = loadSectionColors();
+    let roomCode = sharedRoomParam || sanitizeRoom(localStorage.getItem(ROOM_KEY) || "CASA-LUCA");
+    const expandedGiftPeople = new Set();
+
+    let db = null;
+    let auth = null;
+    let cloudReady = false;
+    let unsubscribeRoom = null;
+    let isApplyingRemote = false;
+    let saveTimer = null;
+    let activeModalCleanup = null;
+
+    function loadSectionColors() {
+      try {
+        return JSON.parse(localStorage.getItem(SECTION_COLORS_KEY)) || { home: "sage", spesa: "sage", note: "cream", valigia: "sky", regali: "lavender" };
+      } catch {
+        return { home: "sage", spesa: "sage", note: "cream", valigia: "sky", regali: "lavender" };
+      }
+    }
+
+    function applySectionTheme() {
+      const dark = document.body.classList.contains("dark");
+      const cid = sectionColors[activeTab] || "sage";
+      const pal = SECTION_PALETTE.find(p => p.id === cid) || SECTION_PALETTE[0];
+      const bg = dark ? pal.darkBg : pal.bg;
+      document.documentElement.style.setProperty("--bg", bg);
+      document.getElementById("themeColorMeta").setAttribute("content", bg);
+    }
+
+    function applyTheme(dark) {
+      document.body.classList.toggle("dark", dark);
+      document.getElementById("themeToggleBtn").textContent = dark ? "☀️" : "🌙";
+      localStorage.setItem(THEME_KEY, dark ? "dark" : "light");
+      applySectionTheme();
+    }
+
+    applyTheme(localStorage.getItem(THEME_KEY) === "dark");
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("tuttoinuno_data_v2");
+        if (!raw) return defaultData();
+        const p = JSON.parse(raw);
+        return normalizeState(p);
+      } catch {
+        return defaultData();
+      }
+    }
+
+    function normalizeState(p) {
+      const d = defaultData();
+      return {
+        updatedAt: p.updatedAt || Date.now(),
+        stores: Array.isArray(p.stores) && p.stores.length ? p.stores : d.stores,
+        shopCategories: Array.isArray(p.shopCategories) ? p.shopCategories : [],
+        packCategories: Array.isArray(p.packCategories) ? p.packCategories : [],
+        shopItems: Array.isArray(p.shopItems) ? p.shopItems : [],
+        notes: Array.isArray(p.notes) ? p.notes : [],
+        trips: Array.isArray(p.trips) && p.trips.length ? p.trips : d.trips,
+        packItems: Array.isArray(p.packItems) ? p.packItems : [],
+        giftPeople: Array.isArray(p.giftPeople) ? p.giftPeople : [],
+        giftItems: Array.isArray(p.giftItems) ? p.giftItems : []
+      };
+    }
+
+    function getAllShopCategories() {
+      return [...BASE_SHOP_CATEGORIES, ...(state.shopCategories || [])];
+    }
+
+    function getAllPackCategories() {
+      return [...BASE_PACK_CATEGORIES, ...(state.packCategories || [])];
+    }
+
+    function mergeById(localArr = [], remoteArr = []) {
+      const map = new Map();
+      for (const item of localArr) if (item && item.id) map.set(item.id, item);
+      for (const item of remoteArr) {
+        if (!item || !item.id) continue;
+        const prev = map.get(item.id);
+        if (!prev || (item.updatedAt || 0) >= (prev.updatedAt || 0)) {
+          map.set(item.id, item);
+        }
+      }
+      return Array.from(map.values());
+    }
+
+    function mergeAppState(localS, remoteS) {
+      return normalizeState({
+        updatedAt: Math.max(localS.updatedAt || 0, remoteS.updatedAt || 0),
+        stores: mergeById(localS.stores, remoteS.stores),
+        shopCategories: mergeById(localS.shopCategories, remoteS.shopCategories),
+        packCategories: mergeById(localS.packCategories, remoteS.packCategories),
+        shopItems: mergeById(localS.shopItems, remoteS.shopItems),
+        notes: mergeById(localS.notes, remoteS.notes),
+        trips: mergeById(localS.trips, remoteS.trips),
+        packItems: mergeById(localS.packItems, remoteS.packItems),
+        giftPeople: mergeById(localS.giftPeople, remoteS.giftPeople),
+        giftItems: mergeById(localS.giftItems, remoteS.giftItems)
+      });
+    }
+
+    function saveState(syncToCloud = true) {
+      state.updatedAt = Date.now();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      render();
+      if (syncToCloud && cloudReady && roomCode && !isApplyingRemote) {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(pushToCloud, 180);
+      }
+    }
+
+    async function pushToCloud() {
+      if (!db || !roomCode || !cloudReady) return;
+      try {
+        setSyncUI("ok", `Cloud · ${roomCode}`);
+        await setDoc(doc(db, "rooms", roomCode), state, { merge: true });
+      } catch {
+        setSyncUI("warn", "Solo locale");
+      }
+    }
+
+    async function pushGiftItemsToCloud(updatedGiftItems) {
+      if (!db || !roomCode || !cloudReady) {
+        showToast("Connessione cloud non pronta, riprova tra un attimo");
+        return false;
+      }
+      try {
+        setSyncUI("warn", "Salvataggio...");
+        const ref = doc(db, "rooms", roomCode);
+        const snap = await getDoc(ref);
+        const remote = snap.exists() ? snap.data() : {};
+        const mergedGifts = mergeById(remote.giftItems || [], updatedGiftItems);
+        const now = Date.now();
+        await setDoc(ref, { giftItems: mergedGifts, updatedAt: now }, { merge: true });
+        state.giftItems = mergedGifts;
+        state.updatedAt = now;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        setSyncUI("ok", `Salvato · ${roomCode}`);
+        return true;
+      } catch (e) {
+        setSyncUI("warn", "Errore salvataggio");
+        showToast("Errore nel salvataggio cloud");
+        return false;
+      }
+    }
+
+    function setSyncUI(status, text) {
+      document.getElementById("syncDot").className = "dot " + (status || "");
+      document.getElementById("syncText").textContent = text;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function initCloud() {
+      setSyncUI("warn", "Connessione...");
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            cloudReady = true;
+            connectRoom(roomCode, false);
+          }
+        });
+        signInAnonymously(auth).catch(() => setSyncUI("", "Modalità locale"));
+      } catch {
+        setSyncUI("", "Modalità locale");
+      }
+    }
+
+    async function connectRoom(newCode, isManualSwitch = false) {
+      const clean = sanitizeRoom(newCode);
+      if (!clean) return;
+      roomCode = clean;
+      if (!isGiftOnlyMode) localStorage.setItem(ROOM_KEY, roomCode);
+      if (unsubscribeRoom) { unsubscribeRoom(); unsubscribeRoom = null; }
+      if (!db || !cloudReady) { setSyncUI("warn", `Offline · ${roomCode}`); return; }
+
+      const ref = doc(db, "rooms", roomCode);
+      try {
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          if (!isGiftOnlyMode) await setDoc(ref, state);
+        } else {
+          isApplyingRemote = true;
+          state = isManualSwitch ? mergeAppState(state, snap.data()) : normalizeState(snap.data());
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          ensureValidSelections();
+          render();
+          isApplyingRemote = false;
+        }
+      } catch {}
+
+      unsubscribeRoom = onSnapshot(ref, (snap) => {
+        if (!snap.exists()) return;
+        const remote = snap.data();
+        if (remote && (!state.updatedAt || (remote.updatedAt && remote.updatedAt >= state.updatedAt))) {
+          isApplyingRemote = true;
+          state = normalizeState(remote);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          ensureValidSelections();
+          render();
+          isApplyingRemote = false;
+        }
+        setSyncUI("ok", `Cloud · ${roomCode}`);
+      }, () => setSyncUI("warn", "Offline"));
+    }
+
+    function ensureValidSelections() {
+      if (!state.stores.some(s => s.id === activeStoreId)) activeStoreId = state.stores[0]?.id || "";
+      if (!state.trips.some(t => t.id === activeTripId)) activeTripId = state.trips[0]?.id || "";
+    }
+
+    function guessCategory(name) {
+      const n = String(name || "").toLowerCase();
+      if (/(dentifrici|spazzolin|shampoo|bagnoschium|sapone|deodorant|crema|profum|rasoi|assorbent|collutor|igien)/.test(n)) return "igiene";
+      if (/(gelat|surgelat|piselli|minestron|bastoncini|pizza surgel)/.test(n)) return "surgelati";
+      if (/(zucchin|pomodor|insalat|mel[ae]|per[ae]|banan|aranc|limon|patat|carot|cipoll|aglio|frutta|verdur|fragol|spinac|broccol|peperon|melanzan|cetriol|rucol|basilic)/.test(n)) return "ortofrutta";
+      if (/(latte|yogurt|burro|formaggi|mozzarell|ricott|uov[ao]|panna)/.test(n)) return "frigo";
+      if (/(prosciutt|salame|mortadell|speck|bresaol|parmigian)/.test(n)) return "salumi";
+      if (/(pane|focacci|grissin|cracker|cornett|brioche|piadin)/.test(n)) return "panetteria";
+      if (/(pollo|carne|manzo|maiale|macinat|bistecc|salsicc|pesce|salmon|merluzz|gamber|tacchin)/.test(n)) return "carne";
+      if (/(past[ao]|riso|olio|sale|zuccher|farina|spaghett|penne|rigaton|fusill|tagliatell|farfall|pasta)/.test(n)) return "dispensa";
+      if (/(tonno|passat|pelat|fagiol|ceci|lenticchi|scatola)/.test(n)) return "conserve";
+      if (/(biscott|cereali|caff[eè]|marmellat|miele|cioccolat|patatin|snack|fette)/.test(n)) return "colazione";
+      if (/(acqua|succo|t[eè]|coca|aranciat|bevanda)/.test(n)) return "bevande";
+      if (/(vino|birr|prosecco|liquor)/.test(n)) return "alcolici";
+      if (/(detersiv|carta igien|scottex|tovagliol|candeggin|spugn|sacchett|ammorbident|lavastovigli)/.test(n)) return "casa";
+      if (/(tachipirin|cerott|aspirin|farmac|vitamin|sciropp)/.test(n)) return "farmacia";
+      if (/(croccantin|gatto|cane|lettier|cibo animali)/.test(n)) return "animali";
+      if (/(pannolin|omogeneizz|biberon|ciuccio|bambin)/.test(n)) return "bambini";
+      return "altro";
+    }
+
+    function stepQtyString(qtyStr, delta) {
+      const s = String(qtyStr || "").trim();
+      if (!s) return delta > 0 ? "1" : "";
+      const m = s.match(/^(\d+(?:[.,]\d+)?)(.*)$/);
+      if (!m) return delta > 0 ? s + " +1" : s;
+      const num = parseFloat(m[1].replace(",", "."));
+      const unit = m[2] || "";
+      const step = /(g|gr|ml)/i.test(unit) ? 50 : 1;
+      const next = Math.max(0, Math.round((num + delta * step) * 100) / 100);
+      if (next <= 0) return "";
+      return String(next).replace(".", ",") + unit;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    // Rendering
+    function render() {
+      const titleMap = { home: "Home", spesa: "Spesa", note: "Note", valigia: "Valigia", regali: "Regali" };
+      const titleEl = document.getElementById("pageTitle");
+      if (isGiftOnlyMode) {
+        const p = (state.giftPeople || []).find(x => x.id === sharedGiftPersonId);
+        titleEl.textContent = p ? `${p.emoji || "🎁"} ${p.name}` : "🎁 Lista Regali";
+      } else {
+        titleEl.textContent = titleMap[activeTab] || "TuttoInUno";
+      }
+
+      document.getElementById("menuBtn").style.display = isGiftOnlyMode ? "none" : "inline-flex";
+      document.getElementById("paletteBtn").style.display = isGiftOnlyMode ? "none" : "inline-flex";
+      document.getElementById("cloudBtn").style.display = isGiftOnlyMode ? "none" : "inline-flex";
+
+      document.querySelectorAll(".drawer-item[data-nav]").forEach(b => {
+        b.classList.toggle("active", b.dataset.nav === activeTab);
+      });
+
+      applySectionTheme();
+
+      const main = document.getElementById("mainContent");
+      if (isGiftOnlyMode) renderRegali(main);
+      else if (activeTab === "home") renderHome(main);
+      else if (activeTab === "spesa") renderSpesa(main);
+      else if (activeTab === "note") renderNote(main);
+      else if (activeTab === "valigia") renderValigia(main);
+      else if (activeTab === "regali") renderRegali(main);
+    }
+
+    function renderHome(container) {
+      const shopTodo = state.shopItems.filter(i => !i.done).length;
+      const notesCount = state.notes.length;
+      const packTodo = state.packItems.filter(i => !i.done).length;
+      const giftsPeopleCount = (state.giftPeople || []).length;
+
+      container.innerHTML = `
+        <div class="home-grid">
+          <div class="home-card" data-go="spesa">
+            <div class="hc-emoji">🛒</div>
+            <div class="hc-info">
+              <div class="hc-title">Spesa</div>
+              <div class="hc-sub">${shopTodo} da comprare</div>
+            </div>
+            <div class="hc-arrow">›</div>
+          </div>
+          <div class="home-card" data-go="note">
+            <div class="hc-emoji">📝</div>
+            <div class="hc-info">
+              <div class="hc-title">Note</div>
+              <div class="hc-sub">${notesCount} salvate</div>
+            </div>
+            <div class="hc-arrow">›</div>
+          </div>
+          <div class="home-card" data-go="valigia">
+            <div class="hc-emoji">🧳</div>
+            <div class="hc-info">
+              <div class="hc-title">Valigia</div>
+              <div class="hc-sub">${packTodo} da preparare</div>
+            </div>
+            <div class="hc-arrow">›</div>
+          </div>
+          <div class="home-card" data-go="regali">
+            <div class="hc-emoji">🎁</div>
+            <div class="hc-info">
+              <div class="hc-title">Regali</div>
+              <div class="hc-sub">${giftsPeopleCount} ${giftsPeopleCount === 1 ? "persona" : "persone"}</div>
+            </div>
+            <div class="hc-arrow">›</div>
+          </div>
+        </div>
+
+        <div class="section-label">Negozi rapidi</div>
+        <div class="chips-row">
+          ${state.stores.map(s => {
+            const c = state.shopItems.filter(i => i.storeId === s.id && !i.done).length;
+            return `<button class="chip" data-open-store="${s.id}">${escapeHtml(s.emoji)} ${escapeHtml(s.name)} <span class="badge">${c}</span></button>`;
+          }).join("")}
+        </div>
+
+        <div class="section-label">Viaggi rapidi</div>
+        <div class="chips-row">
+          ${state.trips.map(t => {
+            const c = state.packItems.filter(i => i.tripId === t.id && !i.done).length;
+            return `<button class="chip" data-open-trip="${t.id}">${escapeHtml(t.emoji)} ${escapeHtml(t.name)} <span class="badge">${c}</span></button>`;
+          }).join("")}
+        </div>
+      `;
+
+      container.querySelectorAll("[data-go]").forEach(el => {
+        el.onclick = () => { activeTab = el.dataset.go; render(); };
+      });
+      container.querySelectorAll("[data-open-store]").forEach(el => {
+        el.onclick = () => { activeStoreId = el.dataset.openStore; activeTab = "spesa"; render(); };
+      });
+      container.querySelectorAll("[data-open-trip]").forEach(el => {
+        el.onclick = () => { activeTripId = el.dataset.openTrip; activeTab = "valigia"; render(); };
+      });
+    }
+
+    function renderSpesa(container) {
+      const storeItems = state.shopItems.filter(i => i.storeId === activeStoreId);
+      const todo = storeItems.filter(i => !i.done);
+      const done = storeItems.filter(i => i.done);
+      const cats = getAllShopCategories();
+
+      let totalPrice = 0;
+      storeItems.forEach(i => {
+        const p = parseFloat(String(i.price || "").replace(",", "."));
+        if (!isNaN(p)) totalPrice += p;
+      });
+
+      const chipsHtml = state.stores.map(s => {
+        const c = state.shopItems.filter(i => i.storeId === s.id && !i.done).length;
+        return `<button class="chip ${s.id === activeStoreId ? "active" : ""}" data-store="${s.id}">${escapeHtml(s.emoji)} ${escapeHtml(s.name)} <span class="badge">${c}</span></button>`;
+      }).join("") + `<button class="chip ghost" id="addStoreBtn">+ Negozio</button>`;
+
+      let bodyHtml = "";
+      if (listViewMode === "grid") {
+        bodyHtml = todo.length ? `<div class="keep-grid">${todo.map(i => renderShopTile(i, cats)).join("")}</div>` : "";
+      } else {
+        bodyHtml = cats.map(cat => {
+          const items = todo.filter(i => (i.cat || "altro") === cat.id);
+          if (!items.length) return "";
+          return `
+            <section class="cat-card">
+              <div class="cat-header">
+                <div class="cat-header-left"><span>${cat.emoji}</span><span>${escapeHtml(cat.label)}</span></div>
+                <span>${items.length}</span>
+              </div>
+              ${items.map(i => renderShopRow(i)).join("")}
+            </section>
+          `;
+        }).join("");
+      }
+
+      const emptyHtml = !todo.length && !done.length ? `
+        <div class="empty-state">
+          <div style="font-size:34px;margin-bottom:8px">🛒</div>
+          <div><strong>Lista vuota</strong></div>
+          <div style="font-size:13px;margin-top:4px">Tocca <strong>+</strong> qui sotto per aggiungere un prodotto o scansionare il barcode.</div>
+        </div>
+      ` : "";
+
+      const doneHtml = done.length ? `
+        <div class="completed-header">
+          <span>Nel carrello (${done.length})</span>
+          <button class="text-link" id="clearDoneShopBtn">Svuota selezionati</button>
+        </div>
+        ${listViewMode === "grid"
+          ? `<div class="keep-grid">${done.map(i => renderShopTile(i, cats)).join("")}</div>`
+          : `<section class="cat-card">${done.map(i => renderShopRow(i)).join("")}</section>`}
+      ` : "";
+
+      container.innerHTML = `
+        <div class="chips-row">${chipsHtml}</div>
+        <div class="toolbar">
+          <div class="toggle-wrap" id="priceToggleWrap">
+            <div class="switch ${showPrices ? "on" : ""}"></div>
+            <span>Prezzi</span>
+          </div>
+          <span class="count-label">${todo.length} in lista</span>
+        </div>
+        ${showPrices ? `<div class="price-bar"><span>Totale stimato</span><span>€ ${totalPrice.toFixed(2).replace(".", ",")}</span></div>` : ""}
+        ${bodyHtml}
+        ${emptyHtml}
+        ${doneHtml}
+      `;
+
+      container.querySelectorAll("[data-store]").forEach(btn => {
+        btn.onclick = () => { activeStoreId = btn.dataset.store; render(); };
+      });
+      container.querySelector("#addStoreBtn")?.addEventListener("click", openStoreModal);
+      container.querySelector("#priceToggleWrap")?.addEventListener("click", () => { showPrices = !showPrices; render(); });
+      container.querySelector("#clearDoneShopBtn")?.addEventListener("click", () => {
+        state.shopItems = state.shopItems.filter(i => !(i.storeId === activeStoreId && i.done));
+        saveState(true);
+        showToast("Selezionati rimossi");
+      });
+      container.querySelectorAll("[data-toggle-shop]").forEach(el => {
+        el.onclick = () => {
+          const it = state.shopItems.find(x => x.id === el.dataset.toggleShop);
+          if (it) { it.done = !it.done; it.updatedAt = Date.now(); saveState(true); }
+        };
+      });
+      container.querySelectorAll("[data-step-shop]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const [id, d] = btn.dataset.stepShop.split(":");
+          const it = state.shopItems.find(x => x.id === id);
+          if (it) { it.qty = stepQtyString(it.qty, Number(d)); it.updatedAt = Date.now(); saveState(true); }
+        };
+      });
+      container.querySelectorAll("[data-link-shop]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const it = state.shopItems.find(x => x.id === btn.dataset.linkShop);
+          if (it) openQuickLinkModal(it);
+        };
+      });
+      container.querySelectorAll("[data-edit-shop]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const it = state.shopItems.find(x => x.id === btn.dataset.editShop);
+          if (it) openShopItemModal(it);
+        };
+      });
+    }
+
+    function renderShopRow(i) {
+      const hasLinks = Array.isArray(i.noteIds) && i.noteIds.length > 0;
+      return `
+        <div class="item-row ${i.done ? "done" : ""}">
+          <button class="check-circle ${i.done ? "checked" : ""}" data-toggle-shop="${i.id}">${i.done ? "✓" : ""}</button>
+          <div class="item-main" data-toggle-shop="${i.id}">
+            <span class="item-name">${escapeHtml(i.name)}</span>
+            ${(showPrices && i.price) ? `<span class="item-meta">€ ${escapeHtml(i.price)}</span>` : ""}
+          </div>
+          <div class="qty-stepper">
+            <button class="qty-btn" data-step-shop="${i.id}:-1">−</button>
+            <span class="qty-val">${escapeHtml(i.qty || "1")}</span>
+            <button class="qty-btn" data-step-shop="${i.id}:1">+</button>
+          </div>
+          <button class="icon-action" data-link-shop="${i.id}" title="Collega a Nota o Valigia" style="opacity:${hasLinks ? "1" : "0.6"}">📎</button>
+          <button class="icon-action" data-edit-shop="${i.id}" title="Modifica">✏️</button>
+        </div>
+      `;
+    }
+
+    function renderShopTile(i, cats) {
+      const cat = cats.find(c => c.id === (i.cat || "altro"));
+      return `
+        <div class="tile-card ${i.done ? "done" : ""}">
+          <div class="tile-top">
+            <span class="tile-cat">${cat ? `${cat.emoji} ${escapeHtml(cat.label)}` : "🧺 Altro"}</span>
+            <button class="check-circle ${i.done ? "checked" : ""}" style="width:20px;height:20px;font-size:11px" data-toggle-shop="${i.id}">${i.done ? "✓" : ""}</button>
+          </div>
+          <div class="tile-name" data-toggle-shop="${i.id}">${escapeHtml(i.name)}</div>
+          <div class="tile-bottom">
+            <div class="qty-stepper">
+              <button class="qty-btn" style="width:22px;height:22px" data-step-shop="${i.id}:-1">−</button>
+              <span class="qty-val">${escapeHtml(i.qty || "1")}</span>
+              <button class="qty-btn" style="width:22px;height:22px" data-step-shop="${i.id}:1">+</button>
+            </div>
+            <div>
+              <button class="icon-action" style="width:26px;height:26px" data-link-shop="${i.id}">📎</button>
+              <button class="icon-action" style="width:26px;height:26px" data-edit-shop="${i.id}">✏️</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNote(container) {
+      const sorted = [...state.notes].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+      if (!sorted.length) {
+        container.innerHTML = `<div class="empty-state"><div style="font-size:34px;margin-bottom:8px">📝</div><div><strong>Nessuna nota</strong></div></div>`;
+        return;
+      }
+      container.innerHTML = `
+        <div class="notes-grid">
+          ${sorted.map(n => {
+            const col = NOTE_COLORS.find(c => c.id === n.color)?.css || "var(--note-sage)";
+            const storePills = (n.linkedStores || []).map(sid => {
+              const s = state.stores.find(x => x.id === sid);
+              return s ? `<span class="link-pill" data-jump-store="${s.id}">${escapeHtml(s.emoji)} ${escapeHtml(s.name)}</span>` : "";
+            }).join("");
+            const tripPills = (n.linkedTrips || []).map(tid => {
+              const t = state.trips.find(x => x.id === tid);
+              return t ? `<span class="link-pill" data-jump-trip="${t.id}">${escapeHtml(t.emoji)} ${escapeHtml(t.name)}</span>` : "";
+            }).join("");
+            return `
+              <article class="note-card" style="background:${col}" data-edit-note="${n.id}">
+                ${n.pinned ? `<span class="note-pin">📌</span>` : ""}
+                <h3>${escapeHtml(n.title || "Senza titolo")}</h3>
+                <p>${escapeHtml(n.body || "")}</p>
+                ${(storePills || tripPills) ? `<div class="note-links">${storePills}${tripPills}</div>` : ""}
+              </article>
+            `;
+          }).join("")}
+        </div>
+      `;
+      container.querySelectorAll("[data-jump-store]").forEach(el => {
+        el.onclick = (e) => { e.stopPropagation(); activeStoreId = el.dataset.jumpStore; activeTab = "spesa"; render(); };
+      });
+      container.querySelectorAll("[data-jump-trip]").forEach(el => {
+        el.onclick = (e) => { e.stopPropagation(); activeTripId = el.dataset.jumpTrip; activeTab = "valigia"; render(); };
+      });
+      container.querySelectorAll("[data-edit-note]").forEach(el => {
+        el.onclick = () => {
+          const n = state.notes.find(x => x.id === el.dataset.editNote);
+          if (n) openNoteModal(n);
+        };
+      });
+    }
+
+    function renderValigia(container) {
+      const tripItems = state.packItems.filter(i => i.tripId === activeTripId);
+      const todo = tripItems.filter(i => !i.done);
+      const done = tripItems.filter(i => i.done);
+      const pct = tripItems.length ? Math.round((done.length / tripItems.length) * 100) : 0;
+      const cats = getAllPackCategories();
+
+      const chipsHtml = state.trips.map(t => {
+        const left = state.packItems.filter(i => i.tripId === t.id && !i.done).length;
+        return `<button class="chip ${t.id === activeTripId ? "active" : ""}" data-trip="${t.id}">${escapeHtml(t.emoji)} ${escapeHtml(t.name)} <span class="badge">${left}</span></button>`;
+      }).join("") + `<button class="chip ghost" id="addTripBtn">+ Viaggio</button>`;
+
+      const bodyHtml = listViewMode === "grid"
+        ? (todo.length ? `<div class="keep-grid">${todo.map(i => `
+            <div class="tile-card">
+              <div class="tile-top">
+                <span class="tile-cat">${escapeHtml((cats.find(c => c.id === i.cat) || {}).label || "Altro")}</span>
+                <button class="check-circle" style="width:20px;height:20px" data-toggle-pack="${i.id}"></button>
+              </div>
+              <div class="tile-name" data-toggle-pack="${i.id}">${escapeHtml(i.name)}</div>
+              <div class="tile-bottom">
+                <div class="qty-stepper">
+                  <button class="qty-btn" style="width:22px;height:22px" data-step-pack="${i.id}:-1">−</button>
+                  <span class="qty-val">${escapeHtml(i.qty || "1")}</span>
+                  <button class="qty-btn" style="width:22px;height:22px" data-step-pack="${i.id}:1">+</button>
+                </div>
+                <button class="icon-action" style="width:26px;height:26px" data-edit-pack="${i.id}">✏️</button>
+              </div>
+            </div>
+          `).join("")}</div>` : "")
+        : cats.map(cat => {
+            const items = todo.filter(i => (i.cat || "altro") === cat.id);
+            if (!items.length) return "";
+            return `
+              <section class="cat-card">
+                <div class="cat-header">
+                  <div class="cat-header-left"><span>${cat.emoji}</span><span>${escapeHtml(cat.label)}</span></div>
+                  <span>${items.length}</span>
+                </div>
+                ${items.map(i => `
+                  <div class="item-row">
+                    <button class="check-circle" data-toggle-pack="${i.id}"></button>
+                    <div class="item-main" data-toggle-pack="${i.id}"><span class="item-name">${escapeHtml(i.name)}</span></div>
+                    <div class="qty-stepper">
+                      <button class="qty-btn" data-step-pack="${i.id}:-1">−</button>
+                      <span class="qty-val">${escapeHtml(i.qty || "1")}</span>
+                      <button class="qty-btn" data-step-pack="${i.id}:1">+</button>
+                    </div>
+                    <button class="icon-action" data-edit-pack="${i.id}">✏️</button>
+                  </div>
+                `).join("")}
+              </section>
+            `;
+          }).join("");
+
+      const doneHtml = done.length ? `
+        <div class="completed-header">
+          <span>In valigia (${done.length})</span>
+          <button class="text-link" id="clearDonePackBtn">Svuota selezionati</button>
+        </div>
+        <section class="cat-card">
+          ${done.map(i => `
+            <div class="item-row done">
+              <button class="check-circle checked" data-toggle-pack="${i.id}">✓</button>
+              <div class="item-main" data-toggle-pack="${i.id}"><span class="item-name">${escapeHtml(i.name)}</span></div>
+              <button class="icon-action" data-edit-pack="${i.id}">✏️</button>
+            </div>
+          `).join("")}
+        </section>
+      ` : "";
+
+      container.innerHTML = `
+        <div class="chips-row">${chipsHtml}</div>
+        <div class="progress-wrap">
+          <div class="progress-top"><span>Pronti: ${done.length} / ${tripItems.length}</span><span>${pct}%</span></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        ${bodyHtml || (!done.length ? `<div class="empty-state"><div style="font-size:34px;margin-bottom:8px">🧳</div><div><strong>Valigia vuota</strong></div></div>` : "")}
+        ${doneHtml}
+      `;
+
+      container.querySelectorAll("[data-trip]").forEach(b => { b.onclick = () => { activeTripId = b.dataset.trip; render(); }; });
+      container.querySelector("#addTripBtn")?.addEventListener("click", openTripModal);
+      container.querySelector("#clearDonePackBtn")?.addEventListener("click", () => {
+        state.packItems = state.packItems.filter(i => !(i.tripId === activeTripId && i.done));
+        saveState(true);
+        showToast("Selezionati rimossi");
+      });
+      container.querySelectorAll("[data-toggle-pack]").forEach(el => {
+        el.onclick = () => {
+          const it = state.packItems.find(x => x.id === el.dataset.togglePack);
+          if (it) { it.done = !it.done; it.updatedAt = Date.now(); saveState(true); }
+        };
+      });
+      container.querySelectorAll("[data-step-pack]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const [id, d] = btn.dataset.stepPack.split(":");
+          const it = state.packItems.find(x => x.id === id);
+          if (it) { it.qty = stepQtyString(it.qty, Number(d)); it.updatedAt = Date.now(); saveState(true); }
+        };
+      });
+      container.querySelectorAll("[data-edit-pack]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const it = state.packItems.find(x => x.id === btn.dataset.editPack);
+          if (it) openPackItemModal(it);
+        };
+      });
+    }
+
+    function renderRegali(container) {
+      const allPeople = state.giftPeople || [];
+      const people = isGiftOnlyMode ? allPeople.filter(p => p.id === sharedGiftPersonId) : allPeople;
+      const allGifts = state.giftItems || [];
+
+      if (!people.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div style="font-size:34px;margin-bottom:8px">🎁</div>
+            <div><strong>${isGiftOnlyMode ? "Lista regali non trovata" : "Nessuna persona nella lista regali"}</strong></div>
+            <div style="font-size:13px;margin-top:4px">${isGiftOnlyMode ? "Attendi il caricamento dal cloud o verifica il link." : "Tocca <strong>+</strong> qui sotto per aggiungere una persona (es. Bubino)."}</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        ${!isGiftOnlyMode ? `<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="pill-btn" id="addGiftPersonTopBtn">➕ Nuova persona</button></div>` : ""}
+        ${people.map(person => {
+          const items = allGifts.filter(g => g.personId === person.id);
+          const doneCount = items.filter(g => g.done).length;
+          const isExpanded = isGiftOnlyMode || expandedGiftPeople.has(person.id);
+          const cleanPhone = String(person.phone || "").replace(/[^0-9+]/g, "");
+
+          return `
+            <section class="cat-card">
+              <div class="cat-header" data-toggle-person="${person.id}" style="cursor:pointer;text-transform:none;font-size:15px;color:var(--text)">
+                <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                  <span>${escapeHtml(person.emoji || "🎁")}</span>
+                  <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(person.name)}</strong>
+                  <span class="badge">${doneCount}/${items.length}</span>
+                </div>
+                <div class="cat-header-actions">
+                  ${!isGiftOnlyMode ? `<button class="icon-action" data-share-person="${person.id}" title="Invia link lista regali">🔗</button>` : ""}
+                  ${(!isGiftOnlyMode && cleanPhone) ? `<a href="tel:${escapeAttr(cleanPhone)}" class="icon-action" style="text-decoration:none" onclick="event.stopPropagation()">📞</a>` : ""}
+                  ${!isGiftOnlyMode ? `<button class="icon-action" data-edit-person="${person.id}">✏️</button>` : ""}
+                  <button class="icon-action" data-add-gift-for="${person.id}" title="Aggiungi regalo">➕</button>
+                  ${!isGiftOnlyMode ? `<span style="font-size:15px;font-weight:800;padding:0 4px">${isExpanded ? "▾" : "▸"}</span>` : ""}
+                </div>
+              </div>
+              ${isExpanded ? `
+                ${items.length ? items.map(g => `
+                  <div class="item-row ${g.done ? "done" : ""}">
+                    <button class="check-circle ${g.done ? "checked" : ""}" data-toggle-gift="${g.id}">${g.done ? "✓" : ""}</button>
+                    <div class="item-main" data-toggle-gift="${g.id}">
+                      <span class="item-name">${escapeHtml(g.name)}</span>
+                      ${g.note ? `<span class="item-meta">· ${escapeHtml(g.note)}</span>` : ""}
+                    </div>
+                    <button class="icon-action" data-edit-gift="${g.id}">✏️</button>
+                  </div>
+                `).join("") : `<div style="padding:14px 16px;font-size:13px;color:var(--text-muted)">Nessun regalo ancora. Tocca <strong>➕</strong> per aggiungere un'idea.</div>`}
+              ` : ""}
+            </section>
+          `;
+        }).join("")}
+      `;
+
+      container.querySelector("#addGiftPersonTopBtn")?.addEventListener("click", () => openGiftPersonModal());
+      container.querySelectorAll("[data-share-person]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const p = (state.giftPeople || []).find(x => x.id === btn.dataset.sharePerson);
+          if (p) openGiftShareModal(p);
+        };
+      });
+      container.querySelectorAll("[data-toggle-person]").forEach(el => {
+        el.onclick = (e) => {
+          if (isGiftOnlyMode || e.target.closest("button") || e.target.closest("a")) return;
+          const id = el.dataset.togglePerson;
+          if (expandedGiftPeople.has(id)) expandedGiftPeople.delete(id);
+          else expandedGiftPeople.add(id);
+          render();
+        };
+      });
+      container.querySelectorAll("[data-edit-person]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const p = (state.giftPeople || []).find(x => x.id === btn.dataset.editPerson);
+          if (p) openGiftPersonModal(p);
+        };
+      });
+      container.querySelectorAll("[data-add-gift-for]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const pid = btn.dataset.addGiftFor;
+          expandedGiftPeople.add(pid);
+          openGiftItemModal(pid);
+        };
+      });
+      container.querySelectorAll("[data-toggle-gift]").forEach(el => {
+        el.onclick = async () => {
+          const g = (state.giftItems || []).find(x => x.id === el.dataset.toggleGift);
+          if (g) {
+            g.done = !g.done;
+            g.updatedAt = Date.now();
+            if (isGiftOnlyMode) {
+              render();
+              await pushGiftItemsToCloud([g]);
+            } else {
+              saveState(true);
+            }
+          }
+        };
+      });
+      container.querySelectorAll("[data-edit-gift]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const g = (state.giftItems || []).find(x => x.id === btn.dataset.editGift);
+          if (g) openGiftItemModal(g.personId, g);
+        };
+      });
+    }
+
+    // Modal System
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalSheet = document.getElementById("modalSheet");
+
+    function openModal(html, cleanup = null) {
+      if (activeModalCleanup) { try { activeModalCleanup(); } catch {} activeModalCleanup = null; }
+      activeModalCleanup = cleanup;
+      modalSheet.innerHTML = html;
+      modalBackdrop.classList.add("open");
+    }
+
+    function closeModal() {
+      if (activeModalCleanup) { try { activeModalCleanup(); } catch {} activeModalCleanup = null; }
+      modalBackdrop.classList.remove("open");
+    }
+
+    modalBackdrop.addEventListener("click", (e) => { if (e.target === modalBackdrop) closeModal(); });
+
+    function openHomeAddModal() {
+      openModal(`
+        <div class="modal-header">
+          <h2>Aggiungi</h2>
+          <button class="icon-action" id="closeModalBtn">✕</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn-secondary" id="qaStore" style="text-align:left">🛒 Nuovo negozio (lista Spesa)</button>
+          <button class="btn-secondary" id="qaTrip" style="text-align:left">🧳 Nuovo viaggio (lista Valigia)</button>
+          <button class="btn-secondary" id="qaCat" style="text-align:left">🏷️ Nuova categoria personalizzata</button>
+          <button class="btn-secondary" id="qaNote" style="text-align:left">📝 Nuova nota</button>
+          <button class="btn-secondary" id="qaGift" style="text-align:left">🎁 Nuova persona (Regali)</button>
+        </div>
+      `);
+      document.getElementById("closeModalBtn").onclick = closeModal;
+      document.getElementById("qaStore").onclick = openStoreModal;
+      document.getElementById("qaTrip").onclick = openTripModal;
+      document.getElementById("qaCat").onclick = openCategoryModal;
+      document.getElementById("qaNote").onclick = () => openNoteModal();
+      document.getElementById("qaGift").onclick = () => openGiftPersonModal();
+    }
+
+    function openCategoryModal() {
+      openModal(`
+        <div class="modal-header">
+          <h2>Nuova categoria</h2>
+          <button class="icon-action" id="closeModalBtn">✕</button>
+        </div>
+        <div class="field">
+          <label>Sezione</label>
+          <select id="mCatTarget">
+            <option value="shop">🛒 Spesa</option>
+            <option value="pack">🧳 Valigia</option>
+          </select>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Nome</label>
+            <input type="text" id="mCatName" placeholder="Es: Erboristeria" />
+          </div>
+          <div class="field">
+            <label>Emoji</label>
+            <input type="text" id="mCatEmoji" value="🏷️" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="mCancelBtn">Annulla</button>
+          <button class="btn-primary" id="mSaveBtn">Salva</button>
+        </div>
+      `);
+      document.getElementById("closeModalBtn").onclick = closeModal;
+      document.getElementById("mCancelBtn").onclick = closeModal;
+      document.getElementById("mSaveBtn").onclick = () => {
+        const target = document.getElementById("mCatTarget").value;
+        const label = document.getElementById("mCatName").value.trim();
+        const emoji = document.getElementById("mCatEmoji").value.trim() || "🏷️";
+        if (!label) return;
+        const obj = { id: "c_" + uid(), label, emoji };
+        if (target === "shop") state.shopCategories.push(obj);
+        else state.packCategories.push(obj);
+        saveState(true);
+        showToast("Categoria aggiunta!");
+        closeModal();
+      };
+    }
+
+    async function lookupBarcodeProduct(code) {
+      const clean = String(code || "").replace(/[^0-9]/g, "");
+      if (!clean) return null;
+      try {
+        const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${clean}.json`);
+        const json = await res.json();
+        if (json.status === 1 && json.product) {
+          const p = json.product;
+          const rawName = (p.product_name_it || p.product_name || p.generic_name_it || p.generic_name || "").trim();
+          const brand = (p.brands || "").split(",")[0].trim();
+          const fullName = rawName
+            ? (brand && !rawName.toLowerCase().includes(brand.toLowerCase()) ? `${rawName} ${brand}` : rawName)
+            : (brand || "");
+          const catText = `${fullName} ${p.categories || ""}`;
+          return { name: fullName, cat: guessCategory(catText) };
+        }
+      } catch {}
+      return null;
+    }
+
+    function openShopItemModal(item = null) {
+      const isEdit = Boolean(item);
+      const cats = getAllShopCategories();
+      const selectedNotes = new Set(item?.noteIds || []);
+      let stream = null;
+      let scanTimer = null;
+      let zxingReader = null;
+
+      function stopScanner() {
+        if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+        if (zxingReader) { try { zxingReader.reset(); } catch {} zxingReader = null; }
+        if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+      }
+
+      openModal(`
+        <div class="modal-header">
+          <h2>${isEdit ? "Modifica articolo" : "Nuovo articolo"}</h2>
+          <button class="icon-action" id="closeModalBtn">✕</button>
+        </div>
+        <div id="barcodeArea" style="display:none">
+          <div class="barcode-box">
+            <video id="barcodeVideo" playsinline webkit-playsinline muted autoplay></video>
+            <div class="barcode-guide"></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:10px">
+            <input type="text" id="manualBarcodeInput" placeholder="Codice manuale..." style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg)" />
+            <button type="button" class="btn-secondary" id="manualBarcodeBtn">Cerca</button>
+            <button type="button" class="btn-secondary" id="stopBarcodeBtn">Chiudi</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <button type="button" class="btn-secondary" id="startBarcodeBtn" style="flex:1">📷 Barcode</button>
+          <label class="btn-secondary" style="cursor:pointer;display:inline-flex;align-items:center">
+            🖼️ Foto
+            <input type="file" id="barcodeFileInput" accept="image/*" style="display:none" />
+          </label>
+        </div>
+        <div class="field">
+          <label>Nome prodotto</label>
+          <input type="text" id="mShopName" value="${escapeAttr(item?.name || "")}" placeholder="Es: Zucchine, Dentifricio..." />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Quantità</label>
+            <input type="text" id="mShopQty" value="${escapeAttr(item?.qty || "")}" placeholder="Es: 500g" />
+          </div>
+          <div class="field">
+            <label>Prezzo (€)</label>
+            <input type="text" inputmode="decimal" id="mShopPrice" value="${escapeAttr(item?.price || "")}" placeholder="Es: 2,50" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Reparto</label>
+          <select id="mShopCat">
+            ${cats.map(c => `<option value="${c.id}" ${(item?.cat || "altro") === c.id ? "selected" : ""}>${c.emoji} ${escapeHtml(c.label)}</option>`).join("")}
+            <option value="__new__">➕ Nuova categoria personalizzata...</option>
+          </select>
+        </div>
+        <div id="customCatBox" style="display:none;margin-bottom:12px" class="row-2">
+          <input type="text" id="mCustomCatName" placeholder="Nome reparto" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg)" />
+          <input type="text" id="mCustomCatEmoji" value="🏷️" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg)" />
+        </div>
+        ${state.notes.length ? `
+          <div class="field">
+            <label>📎 Collega a una nota</label>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              ${state.notes.map(n => `
+                <label class="check-chip">
+                  <input type="checkbox" data-note-link="${n.id}" ${selectedNotes.has(n.id) ? "checked" : ""} />
+                  <span>${escapeHtml(n.title || "Senza titolo")}</span>
+                </label>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+        <div class="modal-actions">
+          ${isEdit ? `<button class="btn-danger" id="mDeleteBtn" style="margin-right:auto">Elimina</button>` : ""}
+          <button class="btn-secondary" id="mCancelBtn">Annulla</button>
+          <button class="btn-primary" id="mSaveBtn">Salva</button>
+        </div>
+      `, stopScanner);
+
+      const nameInp = document.getElementById("mShopName");
+      const catSel = document.getElementById("mShopCat");
+      const customCatBox = document.getElementById("customCatBox");
+      const barcodeArea = document.getElementById("barcodeArea");
+      const video = document.getElementById("barcodeVideo");
+
+      catSel.onchange = () => {
+        customCatBox.style.display = catSel.value === "__new__" ? "grid" : "none";
+      };
+
+      if (!isEdit) {
+        nameInp.addEventListener("input", () => {
+          if (catSel.value !== "__new__" && nameInp.value.trim().length > 2) {
+            catSel.value = guessCategory(nameInp.value);
+          }
+        });
+      }
+
+      async function handleDetectedCode(code) {
+        stopScanner();
+        barcodeArea.style.display = "none";
+        showToast(`Codice: ${code}...`);
+        const info = await lookupBarcodeProduct(code);
+        if (info && info.name) {
+          nameInp.value = info.name;
+          catSel.value = info.cat;
+          showToast(`Trovato: ${info.name}`);
+        } else {
+          showToast("Prodotto non trovato nel database");
+        }
+      }
+
+      document.getElementById("manualBarcodeBtn").onclick = () => {
+        const c = document.getElementById("manualBarcodeInput").value.trim();
+        if (c) handleDetectedCode(c);
+      };
+
+      document.getElementById("stopBarcodeBtn").onclick = () => {
+        stopScanner();
+        barcodeArea.style.display = "none";
+      };
+
+      document.getElementById("startBarcodeBtn").onclick = async () => {
+        barcodeArea.style.display = "block";
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+          video.srcObject = stream;
+          video.setAttribute("playsinline", "true");
+          video.setAttribute("webkit-playsinline", "true");
+          await new Promise(res => { video.onloadedmetadata = res; });
+          await video.play();
+
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+            zxingReader = new window.ZXing.BrowserMultiFormatReader();
+          }
+          const detector = ("BarcodeDetector" in window) ? new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"] }) : null;
+
+          scanTimer = setInterval(async () => {
+            if (!video.videoWidth || !video.videoHeight) return;
+            const cw = Math.floor(video.videoWidth * 0.72);
+            const ch = Math.floor(video.videoHeight * 0.44);
+            const sx = Math.floor((video.videoWidth - cw) / 2);
+            const sy = Math.floor((video.videoHeight - ch) / 2);
+            canvas.width = cw; canvas.height = ch;
+            ctx.drawImage(video, sx, sy, cw, ch, 0, 0, cw, ch);
+
+            if (detector) {
+              try {
+                const res = await detector.detect(canvas);
+                if (res.length) { handleDetectedCode(res[0].rawValue); return; }
+              } catch {}
+            }
+            if (zxingReader) {
+              try {
+                const result = await zxingReader.decodeFromImageUrl(canvas.toDataURL("image/jpeg", 0.85));
+                if (result && result.text) handleDetectedCode(result.text);
+              } catch {}
+            }
+          }, 550);
+        } catch {
+          showToast("Impossibile aprire la fotocamera (serve HTTPS)");
+        }
+      };
+
+      document.getElementById("barcodeFileInput").onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        try {
+          if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+            const reader = new window.ZXing.BrowserMultiFormatReader();
+            const res = await reader.decodeFromImageUrl(url);
+            if (res?.text) await handleDetectedCode(res.text);
+          }
+        } catch {
+          showToast("Codice non leggibile dalla foto");
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      };
+
+      document.getElementById("closeModalBtn").onclick = closeModal;
+      document.getElementById("mCancelBtn").onclick = closeModal;
+      document.getElementById("mSaveBtn").onclick = () => {
+        const name = nameInp.value.trim();
+        if (!name) return;
+        let cat = catSel.value;
+        if (cat === "__new__") {
+          const cname = document.getElementById("mCustomCatName").value.trim();
+          const cemoji = document.getElementById("mCustomCatEmoji").value.trim() || "🏷️";
+          if (!cname) { showToast("Scrivi il nome della categoria"); return; }
+          const newCat = { id: "c_" + uid(), label: cname, emoji: cemoji };
+          state.shopCategories.push(newCat);
+          cat = newCat.id;
+        }
+        const noteIds = Array.from(document.querySelectorAll("[data-note-link]:checked")).map(cb => cb.dataset.noteLink);
+        const qty = document.getElementById("mShopQty").value.trim();
+        const price = document.getElementById("mShopPrice").value.trim();
+        if (isEdit) {
+          item.name = name; item.qty = qty; item.price = price; item.cat = cat; item.noteIds = noteIds; item.updatedAt = Date.now();
+        } else {
+          state.shopItems.push({ id: uid(), storeId: activeStoreId, name, qty, price, cat, done: false, noteIds, updatedAt: Date.now() });
+        }
+        saveState(true);
+        closeModal();
+      };
+      if (isEdit) {
+        document.getElementById("mDeleteBtn").onclick = () => {
+          state.shopItems = state.shopItems.filter(x => x.id !== item.id);
+          saveState(true);
+          closeModal();
+        };
+      }
+    }
+
+    function openQuickLinkModal(item) {
+      openModal(`
+        <div class="modal-header">
+          <h2>📎 ${escapeHtml(item.name)}</h2>
+          <button class="icon-action" id="closeModalBtn">✕</button>
+        </div>
+        <div class="field">
+          <label>Aggiungi a una Nota</label>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${state.notes.map(n => `<button class="btn-secondary" data-add-to-note="${n.id}" style="text-align:left">📝 ${escapeHtml(n.title || "Senza titolo")}</button>`).join("")}
+            <button class="btn-secondary" id="newNoteFromItemBtn" style="text-align:left">➕ Crea nuova nota con questo articolo</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Carica in una Valigia</label>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${state.trips.map(t => `<button class="btn-secondary" data-add-to-trip="${t.id}" style="text-align:left">${escapeHtml(t.emoji)} ${escapeHtml(t.name)}</button>`).join("")}
+          </div>
+        </div>
+      `);
+      document.getElementById("closeModalBtn").onclick = closeModal;
+      document.querySelectorAll("[data-add-to-note]").forEach(btn => {
+        btn.onclick = () => {
+          const n = state.notes.find(x => x.id === btn.dataset.addToNote);
+          if (n) {
+            n.body = (n.body ? n.body + "\n" : "") + "• " + item.name;
+            n.updatedAt = Date.now();
+            if (!Array.isArray(item.noteIds)) item.noteIds = [];
+            if (!item.noteIds.includes(n.id)) item.noteIds.push(n.id);
+            saveState(true);
+            showToast(`Aggiunto a "${n.title || "Nota"}"`);
+            closeModal();
+          }
+        };
+      });
+      document.getElementById("newNoteFromItemBtn").onclick = () => {
+        const n = { id: uid(), title: item.name, body: "• " + item.name, color: "cream", pinned: false, linkedStores: [activeStoreId], linkedTrips: [], updatedAt: Date.now() };
+        state.notes.unshift(n);
+        if (!Array.isArray(item.noteIds)) item.noteIds = [];
+        item.noteIds.push(n.id);
+        saveState(true);
+        showToast("Nota creata!");
+        closeModal();
+      };
+      document.querySelectorAll("[data-add-to-trip]").forEach(btn => {
+        btn.onclick = () => {
+          state.packItems.push({ id: uid(), tripId: btn.dataset.addToTrip, name: item.name, qty: item.qty || "1", cat: "altro", done: false, updatedAt: Date.now() });
+          saveState(true);
+          showToast("Caricato in valigia!");
+          closeModal();
+        };
+      });
+    }
+
+    function openStoreModal() {
+      openModal(`
+        <div class="modal-header"><h2>Nuovo negozio</h2><button class="icon-action" id="closeModalBtn">✕</button></div>
+        <div class="row-2">
+          <div class="field"><label>Nome</label><input type="text" id="mStoreName" placeholder="Es: Lidl" /></div>
+          <div class="field"><label>Emoji</label><input type="text" id="mStoreEmoji" value="🛍️" /></div>
+        </div>
+        <div class="modal-actions"><button class="btn-secondary" id="mCancelBtn">Annulla</button><button class="btn-primary" id="mSaveBtn">Aggiungi</button></div>
+      `);
+      document.getElementById("closeModalBtn").onclick = closeModal;
+      document.getElementById("mCancelBtn").onclick = closeModal;
+      document.getElementById("mSaveBtn").onclick = () => {
+        const name = document.getElementById("mStoreName").value.trim();
+        const emoji = document.getElementById("mStoreEmoji").value.trim() || "🛍️";
+        if (!name) return;
+        const id = uid();
+        state.stores.push({ id, name, emoji, updatedAt: Date.now() });
+        activeStoreId = id;
+        saveState(true);
+        closeModal();
+      };
+    }
+
+    function syncNoteToLists(note, storeIds, tripIds) {
+      const label = (note.title || "").trim() || (note.body || "").split("\n")[0]?.replace(/^[•\-\*]\s*/, "").trim();
+      if (!label) return 0;
+      let added = 0;
+      for (const sid of storeIds) {
+        const exists = state.shopItems.some(i => i.storeId === sid && !i.done && i.name.toLowerCase() === label.toLowerCase());
+        if (!exists) {
+          state.shopItems.push({
+            id: uid(),
+            storeId: sid,
+            name: label,
+            qty: "1",
+            price: "",
+            cat: guessCategory(label),
+            done: false,
+            noteIds: [note.id],
+            updatedAt: Date.now()
+          });
+          added++;
+        }
+      }
+      for (const tid of tripIds) {
+        const exists = state.packItems.some(i => i.tripId === tid && !i.done && i.name.toLowerCase() === label.toLowerCase());
+        if (!exists) {
+          state.packItems.push({
+            id: uid(),
+            tripId: tid,
+            name: label,
+            qty: "1",
+            cat: "altro",
+            done: false,
+            updatedAt: Date.now()
+          });
+          added++;
+        }
+      }
+      return added;
+    }
+
+    function openNoteModal(note = null) {
+      const isEdit = Boolean(note);
+      let chosenColor = note?.color || "sage";
+      let isPinned = Boolean(note?.pinned);
+      const linkedStores = new Set(note?.linkedStores || []);
+      const linkedTrips = new Set(note?.linkedTrips || []);
+
+      openModal(`
+        <div class="modal-header"><h2>${isEdit ? "Modifica nota" : "Nuova nota"}</h2><button class="icon-action" id="closeModalBtn">✕</button></div>
+        <div class="field"><label>Titolo</label><input type="text" id="mNoteTitle" value="${escapeAttr(note?.title || "")}" placeholder="Es: Libri da leggere" /></div>
+        <div class="field"><label>Testo</label><textarea id="mNoteBody" rows="4" placeholder="Scrivi qui...">${escapeHtml(note?.body || "")}</textarea></div>
+        <div class="field">
+          <label>Colore</label>
+          <div class="color-dots" id="noteColorDots">
+            ${NOTE_COLORS.map(c => `<button type="button" class="color-dot ${c.id === chosenColor ? "selected" : ""}" data-color="${c.id}" style="background:${c.css}"></button>`).join("")}
+          </div>
+        </div>
+        <div class="field">
+          <label>Collega a Spesa / Valigia (aggiunge anche l'articolo)</label>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${state.stores.map(s => `<label class="check-chip"><input type="checkbox" data-ls="${s.id}" ${linkedStores.has(s.id) ? "checked" : ""} /><span>${escapeHtml(s.emoji)} ${escapeHtml(s.name)}</span></label>`).join("")}
+            ${state.trips.map(t => `<label class="check-chip"><input type="checkbox" data-lt="${t.id}" ${linkedTrips.has(t.id) ? "checked" : ""} /><span>${escapeHtml(t.emoji)} ${escapeHtml(t.name)}</span></label>`).join("")}
+          </div>
+        </div>
+        <div class="modal-actions">
+          ${isEdit ? `<button class="btn-danger" id="mDeleteBtn" style="margin-right:auto">Elimina</button>` : ""}
+          <button class="btn-secondary" id="mPinBtn">${isPinned ? "📌 Fissata" : "📌 Fissa"}</button>
+          <button class="btn-primary" id="mSaveBtn">Salva</button>
+        </div>
+      `);
+      document.getElementById("closeModalBtn").onclick = closeModal;
+      document.querySelectorAll("#noteColorDots .color-dot").forEach(dot => {
+        dot.onclick = () => {
+          chosenColor = dot.dataset.color;
+          document.querySelectorAll("#noteColorDots .color-dot").forEach(d => d.classList.remove("selected"));
+          dot.classList.add("selected");
+        };
+      });
+      document.getElementById("mPinBtn").onclick = (e) => { isPinned = !isPinned; e.target.textContent = isPinned ? "📌 Fissata" : "📌 Fissa"; };
+      document.getElementById("mSaveBtn").onclick = () => {
+        const title = document.getElementById("mNoteTitle").value.trim();
+        const body = document.getElementById("mNoteBody").value.trim();
+        if (!title && !body) return;
+        const ls = Array.from(document.querySelectorAll("[data-ls]:checked")).map(x => x.dataset.ls);
+        const lt = Array.from(document.querySelectorAll("[data-lt]:checked")).map(x => x.dataset.lt);
+        let savedNote = note;
+        if (isEdit) {
+          note.title = title; note.body = body; note.color = chosenColor; note.pinned = isPinned; note.linkedStores = ls; note.linkedTrips = lt; note.updatedAt = Date.now();
+        } else {
+          savedNote = { id: uid(), title, body, color: chosenColor, pinned: isPinned, linkedStores: ls, linkedTrips: lt, updatedAt: Date.now() };
+          state.notes.unshift(savedNote);
+        }
+        const added = syncNoteToLists(savedNote, ls, lt);
+        saveState(true);
+        if (added > 0) showToast(`Aggiunto anche alla lista (${added})`);
+        closeModal();
+      };
+      if (isEdit) {
+        document.getElementById("mDeleteBtn").onclick = () => { state.notes = state.notes.filter(x => x.id !== note.id); saveState(true); closeModal(); };
+      }
+    }
+
+    function openPackItemModal(item = null) {
+      const isEdit = Boolean(item);
+      const cats = getAllPackCategories();
+      openModal(`
+        <div class="modal-header"><h2>${isEdit ? "Modifica elemento" : "Aggiungi in valigia"}</h2><button class="icon-action" id="closeModalBtn">✕</button></div>
+        <div class="row-2">
+          <div class="field"><label>Cosa portare</label><input type="text" id="mPackName" value="${escapeAttr(item?.name || "")}" placeholder="Es: Costume" /></div>
+          <div class="field"><label>Quantità</label><input type="text" id="mPackQty" value="${escapeAttr(item?.qty || "1")}" /></div>
+        </div>
+        <div class="field">
+          <label>Categoria</label>
+          <select id="mPackCat">${cats.map(c => `<option value="${c.id}" ${(item?.cat || "abbigliamento") === c.id ? "selected" : ""}>${c.emoji} ${escapeHtml(c.label)}</option>`).join("")}</select>
+        </div>
+        <div class="modal-actions">
+          ${isEdit ? `<button class="btn-danger" id="mDeleteBtn" style="margin-right:auto">Elimina</button>` : ""}
+          <button class="btn-secondary" id="mCancelBtn">Annulla</button>
+          <button class="btn-primary" id="mSaveBtn">Salva</button>
+        </div>
+      `);
+      document.getElementById("closeModalBtn").onclick = closeModal;
+      document.getElementById("mCancelBtn").onclick = closeModal;
+      document.getElementById("mSaveBtn").onclick = () => {
+        const name = document.getElementById("mPackName").value.trim();
+        const qty = document.getElementById("mPackQty").value.trim() || "1";
+        const cat = document.getElementById("mPackCat").value;
+        if (!name) return;
+        if (isEdit) { item.name = name; item.qty = qty; item.cat = cat; item.updatedAt = Date.now(); }
+        else state.packItems.push({ id: uid(), tripId: activeTripId, name, qty, cat, done: false, updatedAt: Date.now() });
+        saveState(true);
+        closeModal();
+      };
+      if (isEdit) {
+        document.getElementById("mDeleteBtn").onclick = () => { state.packItems = state.packItems.filter(x => x.id !== item.id); saveState(true); closeModal(); };
+      }
+    }
+
+    function openTripModal() {
+      openModal(`
+        <div class="modal-header"><h2>Nuovo viaggio</h2><button class="icon-action" id="closeModalBtn">✕</button></div>
+        <div class="row-2">
+          <div class="field"><label>Nome viaggio</label><input type="text" id="mTripName" placeholder="Es: Montagna" /></div>
+          <div class="field"><label>Emoji</label><input type="text" id="mTripEmoji" value="🏔️" /></div>
+        </div>
+        <div class="modal-actions"><button class="btn-secondary" id="mCancelBtn">Annulla</button><button class="btn-primary" id="mSaveBtn">Crea</button></div>
+      `);
+      document.getElementById("closeModalBtn").onclick = closeModal;
+      document.getElementById("mCancelBtn").onclick = closeModal;
+      document.getElementById("mSaveBtn").onclick = () => {
+        const name = document.getElementById("mTripName").value.trim();
+        const emoji = document.getElementById("mTripEmoji").value.trim() || "✈️";
+        if (!name) return;
+        const id = uid();
+        state.trips.push({ id, name, emoji, updatedAt: Date.now() });
+        activeTripId = id;
+        saveState(true);
+        closeModal();
+      };
+    }
+
+    function openGiftPersonModal(person = null) {
+      const isEdit = Boolean(person);
+      openModal(`
+        <div class="modal-header"><h2>${isEdit ? "Modifica persona" : "Nuova persona (Regali)"}</h2><button class="icon-action" id="closeModalBtn">✕</button></div>
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <button type="button" class="btn-secondary" id="mPickContactBtn" style="flex:1">📒 Da rubrica</button>
+          <label class="btn-secondary" style="flex:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center">
+            📥 Importa .vcf
+            <input type="file" id="mImportVcfInput" accept=".vcf,text/vcard" style="display:none" />
+          </label>
+        </div>
+        <div class="row-2">
+          <div class="field"><label>Nome</label><input type="text" id="mGiftPersonName" value="${escapeAttr(person?.name || "")}" placeholder="Es: Bubino" /></div>
+          <div class="field"><label>Emoji</label><input type="text" id="mGiftPersonEmoji" value="${escapeAttr(person?.emoji || "🎁")}" /></div>
+        </div>
+        <div class="field"><label>Telefono (opzionale)</label><input type="tel" id="mGiftPersonPhone" value="${escapeAttr(person?.phone || "")}" placeholder="Es: +39 333 1234567" /></div>
+        <div class="modal-actions">
+          ${isEdit ? `<button class="btn-danger" id="mDeleteBtn" style="margin-right:auto">Elimina</button>` : ""}
+          <button class="btn-secondary" id="mCancelBtn">Annulla</button>
+          <button class="btn-primary" id="mSaveBtn">Salva</button>
+        </div>
+      `);
+      document.getElementById("mImportVcfInput").onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const fnMatch = text.match(/^FN(?:;[^:]*)?:(.+)$/im);
+          const nMatch = text.match(/^N(?:;[^:]*)?:([^;\r\n]*);([^;\r\n]*)/im);
+          const telMatch = text.match(/^TEL(?:;[^:]*)?:(.+)$/im);
+          const name = (fnMatch ? fnMatch[1] : (nMatch ? `${nMatch[2]} ${nMatch[1]}` : "")).trim();
+          const phone = telMatch ? telMatch[1].trim() : "";
+          if (name) document.getElementById("mGiftPersonName").value = name;
+          if (phone) document.getElementById("mGiftPersonPhone").value = phone;
+          showToast(name || phone ? "Contatto importato!" : "Nessun dato trovato nel file");
+        } catch {
+          showToast("Impossibile leggere il file .vcf");
+        }
+      };
+      document.getElementById("mPickContactBtn").onclick = async () => {
+        if (!("contacts" in navigator) || !("ContactsManager" in window)) {
+          showToast("Rubrica diretta non supportata su questo browser: scrivi nome e numero qui sotto");
+          return;
+        }
+        try {
+          const picked = await navigator.contacts.select(["name", "tel"], { multiple: false });
+          if (picked && picked.length) {
+            const c = picked[0];
+            if (c.name && c.name[0]) document.getElementById("mGiftPersonName").value = c.name[0];
+            if (c.tel && c.tel[0]) document.getElementById("mGiftPersonPhone").value = c.tel[0];
+            showToast("Contatto caricato!");
+          }
+        } catch (err) {
+          if (err && err.name !== "AbortError") {
+            showToast("Impossibile aprire i contatti");
+          }
+        }
+      };
+      document.getElementById("closeModalBtn").onclick = closeModal;
+      document.getElementById("mCancelBtn").onclick = closeModal;
+      document.getElementById("mSaveBtn").onclick = () => {
+        const name = document.getElementById("mGiftPersonName").value.trim();
+        const emoji = document.getElementById("mGiftPersonEmoji").value.trim() || "🎁";
+        const phone = document.getElementById("mGiftPersonPhone").value.trim();
+        if (!name) return;
+        if (!Array.isArray(state.giftPeople)) state.giftPeople = [];
+        if (isEdit) { person.name = name; person.emoji = emoji; person.phone = phone; person.updatedAt = Date.now(); }
+        else { const id = uid(); state.giftPeople.push({ id, name, emoji, phone, updatedAt: Date.now() }); expandedGiftPeople.add(id); }
+        saveState(true);
+        closeModal();
+      };
+      if (isEdit) {
+        document.getElementById("mDeleteBtn").onclick = () => {
+          state.giftPeople = (state.giftPeople || []).filter(p => p.id !== person.id);
+          state.giftItems = (state.giftItems || []).filter(g => g.personId !== person.id);
+          saveState(true);
+          closeModal();
+        };
+      }
+    }
+
+    function openGiftItemModal(personId, gift = null) {
+      const isEdit = Boolean(gift);
+      const person = (state.giftPeople || []).find(p => p.id === personId);
+      const linkedStores = new Set(gift?.linkedStores || []);
+      openModal(`
+        <div class="modal-header"><h2>${isEdit ? "Modifica regalo" : `Idea per ${escapeHtml(person?.name || "")}`}</h2><button class="icon-action" id="closeModalBtn">✕</button></div>
+        <div class="field"><label>Regalo</label><input type="text" id="mGiftName" value="${escapeAttr(gift?.name || "")}" placeholder="Es: Profumo, libro..." /></div>
+        <div class="field"><label>Note / Taglia / Link</label><input type="text" id="mGiftNote" value="${escapeAttr(gift?.note || "")}" placeholder="Opzionale" /></div>
+        ${!isGiftOnlyMode && state.stores.length ? `
+          <div class="field">
+            <label>🛒 Manda alla Spesa (scegli negozio)</label>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              ${state.stores.map(s => `<label class="check-chip"><input type="checkbox" data-gls="${s.id}" ${linkedStores.has(s.id) ? "checked" : ""} /><span>${escapeHtml(s.emoji)} ${escapeHtml(s.name)}</span></label>`).join("")}
+            </div>
+          </div>
+        ` : ""}
+        <div class="modal-actions">
+          ${isEdit ? `<button class="btn-danger" id="mDeleteBtn" style="margin-right:auto">Elimina</button>` : ""}
+          <button class="btn-secondary" id="mCancelBtn">Annulla</button>
+          <button class="btn-primary" id="mSaveBtn">Salva</button>
+        </div>
+      `);
+      document.getElementById("closeModalBtn").onclick = closeModal;
+      document.getElementById("mCancelBtn").onclick = closeModal;
+      document.getElementById("mSaveBtn").onclick = async () => {
+        const name = document.getElementById("mGiftName").value.trim();
+        const note = document.getElementById("mGiftNote").value.trim();
+        if (!name) return;
+        const gls = isGiftOnlyMode ? [] : Array.from(document.querySelectorAll("[data-gls]:checked")).map(x => x.dataset.gls);
+        if (!Array.isArray(state.giftItems)) state.giftItems = [];
+        let savedGift = gift;
+        if (isEdit) {
+          gift.name = name;
+          gift.note = note;
+          gift.linkedStores = gls;
+          gift.updatedAt = Date.now();
+        } else {
+          savedGift = { id: uid(), personId, name, note, done: false, linkedStores: gls, updatedAt: Date.now() };
+          state.giftItems.push(savedGift);
+        }
+        if (isGiftOnlyMode) {
+          closeModal();
+          render();
+          const ok = await pushGiftItemsToCloud([savedGift]);
+          if (ok) showToast("Regalo inviato!");
+          return;
+        }
+        let addedToShop = 0;
+        for (const sid of gls) {
+          const exists = state.shopItems.some(i => i.storeId === sid && !i.done && i.name.toLowerCase() === name.toLowerCase());
+          if (!exists) {
+            state.shopItems.push({
+              id: uid(),
+              storeId: sid,
+              name,
+              qty: "1",
+              price: "",
+              cat: guessCategory(name),
+              done: false,
+              noteIds: [],
+              updatedAt: Date.now()
+            });
+            addedToShop++;
+          }
+        }
+        saveState(true);
+        if (addedToShop > 0) showToast(`Aggiunto anche alla Spesa (${addedToShop})`);
+        closeModal();
+      };
+      if (isEdit) {
+        document.getElementById("mDeleteBtn").onclick = () => {
+          state.giftItems = (state.giftItems || []).filter(g => g.id !== gift.id);
+          saveState(true);
+          closeModal();
+        };
+      }
+    }
+
+    function openGiftShareModal(person) {
+      const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomCode)}&gift=${encodeURIComponent(person.id)}`;
+      const msg = `Ciao ${person.name}! Qui puoi aggiungere e modificare la tua lista regali:\n${shareUrl}`;
+      const cleanPhone = String(person.phone || "").replace(/[^0-9]/g, "");
+      const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      const smsUrl = `sms:${cleanPhone || ""}?body=${encodeURIComponent(msg)}`;
+
+      openModal(`
+        <div class="modal-header"><h2>🔗 Invia lista a ${escapeHtml(person.name)}</h2><button class="icon-action" id="closeModalBtn">✕</button></div>
+        <div class="room-box">Chi apre questo link vedrà <strong>solo la lista di ${escapeHtml(person.name)}</strong> e potrà aggiungere, modificare o spuntare i regali desiderati.</div>
+        <div class="field"><label>Link diretto</label><input type="text" readonly value="${escapeAttr(shareUrl)}" id="mShareGiftUrl" /></div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+          <a class="btn-primary" href="${escapeAttr(waUrl)}" target="_blank" style="text-align:center;text-decoration:none">💬 Invia su WhatsApp</a>
+          <a class="btn-secondary" href="${escapeAttr(smsUrl)}" style="text-align:center;text-decoration:none">✉️ Invia via SMS</a>
+          <button class="btn-secondary" id="mNativeShareBtn">📤 Altro (Condividi)</button>
+          <button class="btn-secondary" id="mCopyGiftLinkBtn">📋 Copia link</button>
+        </div>
+      `);
+      document.getElementById("closeModalBtn").onclick = closeModal;
+      document.getElementById("mCopyGiftLinkBtn").onclick = async () => {
+        try { await navigator.clipboard.writeText(shareUrl); showToast("Link copiato!"); }
+        catch { showToast("Copia manualmente il link sopra"); }
+      };
+      document.getElementById("mNativeShareBtn").onclick = async () => {
+        if (navigator.share) {
+          try { await navigator.share({ title: `Lista regali ${person.name}`, text: msg, url: shareUrl }); } catch {}
+        } else {
+          try { await navigator.clipboard.writeText(shareUrl); showToast("Link copiato!"); } catch {}
+        }
+      };
+    }
+
+    function openPaletteModal() {
+      const sections = [
+        { id: "home", label: "Home" },
+        { id: "spesa", label: "Spesa" },
+        { id: "note", label: "Note" },
+        { id: "valigia", label: "Valigia" },
+        { id: "regali", label: "Regali" }
+      ];
+      openModal(`
+        <div class="modal-header"><h2>🎨 Personalizza</h2><button class="icon-action" id="closeModalBtn">✕</button></div>
+        <div class="field">
+          <label>Visualizzazione liste (Spesa & Valigia)</label>
+          <div style="display:flex;gap:8px">
+            <button class="${listViewMode === "rows" ? "btn-primary" : "btn-secondary"}" id="viewRowsBtn" style="flex:1">☰ Righe</button>
+            <button class="${listViewMode === "grid" ? "btn-primary" : "btn-secondary"}" id="viewGridBtn" style="flex:1">⊞ Quadretti</button>
+          </div>
+        </div>
+        ${sections.map(sec => `
+          <div class="field">
+            <label>${sec.label}</label>
+            <div class="color-dots">
+              ${SECTION_PALETTE.map(p => `<button class="color-dot ${(sectionColors[sec.id] || "sage") === p.id ? "selected" : ""}" data-sec="${sec.id}" data-pal="${p.id}" style="background:${p.bg}" title="${p.label}"></button>`).join("")}
+            </div>
+          </div>
+        `).join("")}
+      `);
+      document.getElementById("closeModalBtn").onclick = closeModal;
+      document.getElementById("viewRowsBtn").onclick = () => {
+        listViewMode = "rows"; localStorage.setItem(VIEW_KEY, "rows"); render(); openPaletteModal();
+      };
+      document.getElementById("viewGridBtn").onclick = () => {
+        listViewMode = "grid"; localStorage.setItem(VIEW_KEY, "grid"); render(); openPaletteModal();
+      };
+      document.querySelectorAll("[data-sec][data-pal]").forEach(btn => {
+        btn.onclick = () => {
+          sectionColors[btn.dataset.sec] = btn.dataset.pal;
+          localStorage.setItem(SECTION_COLORS_KEY, JSON.stringify(sectionColors));
+          applySectionTheme();
+          openPaletteModal();
+        };
+      });
+    }
+
+    function openCloudModal() {
+      openModal(`
+        <div class="modal-header"><h2>☁️ Cloud & Backup</h2><button class="icon-action" id="closeModalBtn">✕</button></div>
+        <div class="room-box">Inserisci lo stesso <strong>Codice Stanza</strong> su tutti i dispositivi per sincronizzare Spesa, Note, Valigia e Regali in tempo reale.</div>
+        <div class="field">
+          <label>Codice Stanza</label>
+          <input type="text" id="mRoomInput" value="${escapeAttr(roomCode)}" style="text-transform:uppercase;font-weight:700" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="mExportBtn" style="margin-right:auto">⬇️ Backup JSON</button>
+          <label class="btn-secondary" style="cursor:pointer">⬆️ Ripristina<input type="file" id="mImportInput" accept="application/json" style="display:none" /></label>
+          <button class="btn-primary" id="mJoinRoomBtn">Collega</button>
+        </div>
+      `);
+      document.getElementById("closeModalBtn").onclick = closeModal;
+      document.getElementById("mJoinRoomBtn").onclick = () => {
+        const val = sanitizeRoom(document.getElementById("mRoomInput").value);
+        if (!val) return;
+        connectRoom(val, true);
+        showToast(`Collegata a ${val}`);
+        closeModal();
+      };
+      document.getElementById("mExportBtn").onclick = () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `tuttoinuno_backup_${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+        showToast("Backup scaricato!");
+      };
+      document.getElementById("mImportInput").onchange = async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try {
+          const parsed = JSON.parse(await f.text());
+          state = mergeAppState(state, parsed);
+          saveState(true);
+          showToast("Backup ripristinato!");
+          closeModal();
+        } catch {
+          showToast("File backup non valido");
+        }
+      };
+    }
+
+    // Top-level Bindings
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    document.getElementById("menuBtn").onclick = () => drawerBackdrop.classList.add("open");
+    drawerBackdrop.onclick = (e) => { if (e.target === drawerBackdrop) drawerBackdrop.classList.remove("open"); };
+    document.querySelectorAll(".drawer-item[data-nav]").forEach(btn => {
+      btn.onclick = () => { activeTab = btn.dataset.nav; drawerBackdrop.classList.remove("open"); render(); };
+    });
+    document.getElementById("drawerPaletteBtn").onclick = () => { drawerBackdrop.classList.remove("open"); openPaletteModal(); };
+    document.getElementById("drawerCloudBtn").onclick = () => { drawerBackdrop.classList.remove("open"); openCloudModal(); };
+
+    document.getElementById("paletteBtn").onclick = openPaletteModal;
+    document.getElementById("themeToggleBtn").onclick = () => applyTheme(!document.body.classList.contains("dark"));
+    document.getElementById("cloudBtn").onclick = openCloudModal;
+
+    document.getElementById("mainAddBtn").onclick = () => {
+      if (isGiftOnlyMode) { openGiftItemModal(sharedGiftPersonId); return; }
+      if (activeTab === "home") openHomeAddModal();
+      else if (activeTab === "spesa") openShopItemModal();
+      else if (activeTab === "note") openNoteModal();
+      else if (activeTab === "valigia") openPackItemModal();
+      else if (activeTab === "regali") openGiftPersonModal();
+    };
+
+    render();
+    initCloud();
+  </script>
+</body>
+</html>
